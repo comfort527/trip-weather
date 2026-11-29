@@ -955,13 +955,27 @@ async function computeClimate(lat, lon, dates) {
 }
 function climKey(seg) { return `${locKey(seg.lat, seg.lon)}|${seg.start}|${seg.end}|${climYears()[0]}-${CONFIG.climateYears}-${CONFIG.climateWindow}`; }
 const climMem = new Map();
+const CLIMATE_URL = 'data/climate.json';
+let climateFilePromise = null;
+// GitHub 自動排程預先算好的歷年同期平均（鍵值與 climKey 相同）；讀不到時改由瀏覽器自己算
+function loadClimateFile() {
+  climateFilePromise ??= (async () => {
+    try {
+      const r = await fetch(`${CLIMATE_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return (await r.json())?.entries ?? {};
+    } catch (e) { console.error('預先算好的歷年平均（data/climate.json）無法讀取，改由瀏覽器計算：', e); return {}; }
+  })();
+  return climateFilePromise;
+}
 async function ensureClimate(segs) {
   // 依地點合併，避免重複呼叫
   const need = segs.filter(s => { const c = s.lat != null ? climFor(s) : true; return !c || c.error; });
+  const pre = need.length ? await loadClimateFile() : {};
   const byLoc = new Map();
   for (const s of need) {
-    const cached = sget('cl:' + climKey(s));
-    if (cached) { climMem.set(s.id, cached); continue; }
+    const ready = pre[climKey(s)] ?? sget('cl:' + climKey(s));
+    if (ready?.days) { climMem.set(s.id, ready); continue; }
     const k = locKey(s.lat, s.lon); if (!byLoc.has(k)) byLoc.set(k, []); byLoc.get(k).push(s);
   }
   await pool([...byLoc.values()], 2, async list => {

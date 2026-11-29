@@ -1,0 +1,44 @@
+# 預先計算每段行程的歷年同期平均，存成 data/climate.json。
+# 在編輯頁「儲存並發布」（data.json 有變動）或計算程式修改後自動執行；另外每天檢查一次（跨年時換年份）。
+name: 預先計算歷年同期平均
+
+on:
+  push:
+    branches: [main]
+    paths: [data.json, .github/scripts/fetch-climate.mjs, .github/workflows/climate.yml]
+  schedule:
+    - cron: '43 19 * * *'   # 每天台灣時間 03:43
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: climate-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 計算歷年同期平均
+        run: node .github/scripts/fetch-climate.mjs data.json data/climate.json
+
+      - name: 有變動才提交
+        run: |
+          if [ -z "$(git status --porcelain -- data/climate.json)" ]; then
+            echo "歷年平均沒有變動"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/climate.json
+          git commit -m "更新歷年同期平均"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -22,3 +22,10 @@
 - `.github/workflows/cwa.yml` 每 3 小時執行 `.github/scripts/fetch-cwa.mjs`，把資料整理成 `data/cwa.json`；網頁只讀這個檔案。
 - 授權碼存在 repo 的 **Settings → Secrets and variables → Actions**，名稱 `CWA_KEY`，不會出現在程式碼或網頁中。
 - `data/cwa.json` 讀不到或超過 36 小時未更新時，網頁自動改用 Open-Meteo。
+
+## 歷年同期平均（預先計算）
+
+- GitHub Actions「預先計算歷年同期平均」（`.github/workflows/climate.yml`）把每段行程的歷年同期平均算好，存成 `data/climate.json`，同仁打開網站時就不必各自發出幾十個歷史資料請求。
+- 觸發時機：`data.json` 有變動（編輯頁「儲存並發布」）、計算程式修改，以及每天台灣時間 03:43 檢查一次。不需要任何金鑰。
+- 計算方式與 `index.html` 的 `computeClimate()`、`climKey()` 相同；若修改其中一邊（例如 `CONFIG.climateYears`、`climateWindow`），另一邊（`.github/scripts/fetch-climate.mjs`）也要一起改。
+- 剛發布、排程還沒算好的新行程，網頁會自己計算，不影響使用。
