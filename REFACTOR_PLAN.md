@@ -148,7 +148,8 @@
   - 做法：失敗的地點（`pastFailed`）回傳錯誤狀態並顯示「實際天氣載入失敗」。
   - 驗證：T17、T23（模擬斷線）。
 
-- [ ] #19【風險：低】刪除不再使用的色條樣式
+- [x] #19【風險：低】刪除不再使用的色條樣式
+  - 完成：2026-11-29。刪除 `.vbar.alt`、`.vbar.tint` 與 `--bar-ink-alt`（併入 #21 一起驗證）。
   - 檔案：index.html、css/tokens.css
   - 問題：改為「依城市上色」後，`.vbar.alt`、`.vbar.tint` 已無程式使用，tokens.css 的 `--bar-ink-alt` 也只剩 `.vbar.alt` 使用。（原列的 `.pill` 已於 #6 一併刪除。）
   - 做法：確認後刪除（屬刪除程式碼，動手前需確認）。
@@ -159,3 +160,12 @@
   - 問題：12 處由程式即時計算的 `style`：總覽矩陣格子與色條位置 7 處（`grid-row`／`grid-column`）、城市色條／組別色點／手機色線顏色 4 處（`background:var(--pN)`）、降雨長條長度 1 處（`width:N%`）。
   - 選項：(a) 在 CLAUDE.md 列為核准例外（只限即時計算的位置、尺寸、資料顏色，顏色須為 tokens 變數）；(b) 改用 CSS 自訂屬性（如 `style="--row:5"` 搭配 `grid-row:var(--row)`）；(c) 顏色改 `.place-1`～`.place-8` 等 class、位置改以 `element.style` 設定。
   - 驗證：T13–T16、T30、T32、T62。
+
+- [x] #21【風險：低】安全精簡（功能與版面不變）
+  - 完成：2026-11-29。
+    - 刪除沒有呼叫的 `cssVar()`；沒有對應元素的 `.mapcard h2 span`、`details.alerts`（3 條）。
+    - 液態玻璃（css/components.css）完全覆蓋的舊宣告：`body`、`.tabs`、`.tab`、`.tab-edit`、`.card`、`.scrim`、`.drawer`、`.gtab`、`.gtabs`、`.blist`、`.malerts .al-grp`、`.tabbar`、`.tabbar .ti` 的背景／框線／圓角／陰影／間距，以及整條 `.tabbar .ti[aria-current]`。
+    - tokens.css：刪除沒有切換按鈕而用不到的手動深色模式（`:root[data-theme="dark"]`）整組，以及不再使用的 `--scrim`；重複 6 次的斜線底紋改為 `--hatch-bg`、`--hatch-bg-2`。
+    - 結果：index.html 150,673 → 148,662 字元、tokens.css 7,692 → 6,021 字元（合計約 2%）。
+  - 驗證：固定日期與資料、天氣用快取、擋掉網路字型，於 1280／768／375 淺色與 375、1280 深色，拍總覽、詳細資料、需要留意、報告、地點查詢、登入、編輯、編輯單段、編輯預覽共 42 張，精簡前後逐像素比對 0 張不同；Console 無錯誤。
+  - 量測：程式碼不是速度瓶頸（手機 4G 模擬：頁面 0.8 秒出現）。最大的下載是網路字型（約 1.3MB、21 個檔），天氣全部載入約 12 秒（Open-Meteo 76 個請求，多數是歷年平均）。後續改善需另行決定。

@@ -1,16 +1,15 @@
 /* 設計變數（tokens）：顏色、字型、陰影。
-   淺色為預設；深色模式有兩組：跟隨系統設定（prefers-color-scheme）與手動指定（data-theme="dark"），兩組數值須保持一致。 */
+   淺色為預設；深色模式跟隨系統設定（prefers-color-scheme）。 */
 :root{
   --bg:#eef1f4;--surface:#ffffff;--surface-2:#f5f7f9;--ink:#17212b;--muted:#5b6977;--line:#d8dfe6;--line-2:#e7ecf0;
   --accent:#1d4f91;--accent-soft:#e3ecf8;--accent-ink:#ffffff;
   --hot:#c2452a;--cold:#2867b0;--rain:#2f7fc1;--sun:#e0951a;--cloud:#8593a3;--hatch:#dfe4ea;
   --ok:#2c8a55;--warn:#c58610;--bad:#c13f2b;--today:#e0951a;
   --g1:#3a4fc2;--g2:#0e857e;--g3:#bd6f24;--g4:#b0386a;--g5:#6a53b6;--g6:#4b7a27;
-  --rule-day:#c9d2db;--rule-group:#9aa8b6;--bar-ink:#fff;--bar-ink-alt:#fff;
+  --rule-day:#c9d2db;--rule-group:#9aa8b6;--bar-ink:#fff;
   --p0:#6b7a89;--p1:#3a4fc2;--p2:#0e857e;--p3:#bd6f24;--p4:#b0386a;--p5:#6a53b6;--p6:#4b7a27;--p7:#1f7fa8;--p8:#8a5a2b;
   --shadow:0 1px 2px rgba(23,33,43,.06),0 8px 24px rgba(23,33,43,.06);
   --shadow-drawer:-12px 0 40px rgba(0,0,0,.18);
-  --scrim:rgba(10,16,22,.38);
   --on-today:#1b1300;--on-bad:#ffffff;--marker-ring:#ffffff;
   --f-display:"Noto Serif TC","Songti TC",serif;
   --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
@@ -20,6 +19,8 @@
   --bw-1:1px;--bw-2:2px;--bw-4:4px;
   --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
   --measure:46em;
+  --hatch-bg:repeating-linear-gradient(135deg,var(--surface) 0 6px,var(--hatch) 6px 7px);
+  --hatch-bg-2:repeating-linear-gradient(135deg,var(--surface-2) 0 6px,var(--hatch) 6px 7px);
   /* 液態玻璃：填色、亮邊、陰影、模糊、圓角、背景光暈 */
   --glass-fill:color-mix(in srgb,var(--surface) 42%,transparent);
   --glass-fill-strong:color-mix(in srgb,var(--surface) 72%,transparent);
@@ -61,7 +62,7 @@
   --hot:#ff8d6e;--cold:#79b2ff;--rain:#6db4ff;--sun:#f1b44a;--cloud:#9aa7b5;--hatch:#26313d;
   --ok:#4fc38c;--warn:#e3b544;--bad:#ff7b64;--today:#f1b44a;
   --g1:#8a9bff;--g2:#3fc7bd;--g3:#f0a35a;--g4:#f27aa9;--g5:#ab97ff;--g6:#98c76a;
-  --rule-day:#36424f;--rule-group:#5a6979;--bar-ink:#0e1319;--bar-ink-alt:#fff;
+  --rule-day:#36424f;--rule-group:#5a6979;--bar-ink:#0e1319;
   --p0:#9aa7b5;--p1:#8a9bff;--p2:#3fc7bd;--p3:#f0a35a;--p4:#f27aa9;--p5:#ab97ff;--p6:#98c76a;--p7:#6cc4ec;--p8:#d6a272;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
   --glass-fill:color-mix(in srgb,var(--surface) 50%,transparent);--glass-fill-strong:color-mix(in srgb,var(--surface) 76%,transparent);
@@ -76,32 +77,10 @@
   --glass-shadow-dock:0 14px 40px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3);
   --glass-active-dock:color-mix(in srgb,var(--accent) 20%,rgba(255,255,255,.06));
   color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0e1319;--surface:#151c24;--surface-2:#1a232d;--ink:#e5ecf2;--muted:#93a1af;--line:#2a3542;--line-2:#222c37;
-  --accent:#86adf5;--accent-soft:#1d2b40;--accent-ink:#0e1319;
-  --hot:#ff8d6e;--cold:#79b2ff;--rain:#6db4ff;--sun:#f1b44a;--cloud:#9aa7b5;--hatch:#26313d;
-  --ok:#4fc38c;--warn:#e3b544;--bad:#ff7b64;--today:#f1b44a;
-  --g1:#8a9bff;--g2:#3fc7bd;--g3:#f0a35a;--g4:#f27aa9;--g5:#ab97ff;--g6:#98c76a;
-  --rule-day:#36424f;--rule-group:#5a6979;--bar-ink:#0e1319;--bar-ink-alt:#fff;
-  --p0:#9aa7b5;--p1:#8a9bff;--p2:#3fc7bd;--p3:#f0a35a;--p4:#f27aa9;--p5:#ab97ff;--p6:#98c76a;--p7:#6cc4ec;--p8:#d6a272;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
-  --glass-fill:color-mix(in srgb,var(--surface) 50%,transparent);--glass-fill-strong:color-mix(in srgb,var(--surface) 76%,transparent);
-  --glass-edge:rgba(255,255,255,.1);
-  --glass-rim:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 1px rgba(255,255,255,.06),inset 0 0 0 1px rgba(255,255,255,.12);
-  --glass-shadow:0 10px 30px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.3);
-  --glass-gloss:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%);
-  --glass-active:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.06));
-  --glass-glow-ink:0 3px 10px rgba(0,0,0,.4);--glass-scrim:rgba(0,0,0,.35);
-  --glass-fill-dock:color-mix(in srgb,var(--surface) 40%,transparent);
-  --glass-rim-dock:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 1px rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.14);
-  --glass-shadow-dock:0 14px 40px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3);
-  --glass-active-dock:color-mix(in srgb,var(--accent) 20%,rgba(255,255,255,.06));
-  color-scheme:dark}
-
 /* 液態玻璃的備援：系統開啟「降低透明度」，或瀏覽器不支援毛玻璃時，改回不透明 */
 @media (prefers-reduced-transparency:reduce){
-  :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--glass-fill:var(--surface);--glass-fill-strong:var(--surface);--glass-fill-dock:var(--surface);--glass-backdrop:none}
+  :root,:root:not([data-theme="light"]){--glass-fill:var(--surface);--glass-fill-strong:var(--surface);--glass-fill-dock:var(--surface);--glass-backdrop:none}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--glass-fill:var(--surface);--glass-fill-strong:var(--surface);--glass-fill-dock:var(--surface)}
+  :root,:root:not([data-theme="light"]){--glass-fill:var(--surface);--glass-fill-strong:var(--surface);--glass-fill-dock:var(--surface)}
 }
