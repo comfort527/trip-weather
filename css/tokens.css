@@ -53,6 +53,9 @@
   --shadow-pin:0 2px 6px rgba(0,0,0,.35);
   --shadow-label:0 2px 8px rgba(0,0,0,.18);
   --map-label-fill:color-mix(in srgb,var(--surface) 90%,transparent);
+  /* 封面頁首：插圖上的白色淡出（讓標題清楚）、手機版高度 */
+  --hero-veil:linear-gradient(90deg,color-mix(in srgb,var(--surface) 88%,transparent) 0%,color-mix(in srgb,var(--surface) 55%,transparent) 38%,transparent 70%);
+  --hero-min-h:190px;--hero-pad-bottom:70px;
   --fs-2xs:11px;--fs-xs:12px;--sz-pin:26px;--bw-pin:2px;--radius-label:8px;
   color-scheme:light;
 }
@@ -72,6 +75,7 @@
   --glass-gloss:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%);
   --glass-active:color-mix(in srgb,var(--accent) 22%,rgba(255,255,255,.06));
   --glass-glow-ink:0 3px 10px rgba(0,0,0,.4);--glass-scrim:rgba(0,0,0,.35);
+  --hero-veil:linear-gradient(90deg,color-mix(in srgb,var(--surface) 94%,transparent) 0%,color-mix(in srgb,var(--surface) 84%,transparent) 50%,color-mix(in srgb,var(--surface) 62%,transparent) 100%);
   --glass-fill-dock:color-mix(in srgb,var(--surface) 40%,transparent);
   --glass-rim-dock:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -1px 1px rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.14);
   --glass-shadow-dock:0 14px 40px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3);

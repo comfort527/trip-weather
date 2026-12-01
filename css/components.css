@@ -41,9 +41,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .scrim{background:var(--glass-scrim)}
 .drawer{margin:var(--sp-2);max-width:calc(100% - 2 * var(--sp-2));border:0;border-radius:var(--radius-sheet);background:var(--glass-fill-strong);-webkit-backdrop-filter:var(--glass-blur-panel);backdrop-filter:var(--glass-blur-panel);box-shadow:var(--glass-rim),var(--shadow-drawer)}
 
-/* 電腦版：頁首往下捲動時黏在上方（編輯頁除外，避免擋住編輯操作列） */
+/* 封面頁首：DRAW 生成的水彩插圖放在行程標題區，左側淡出讓標題清楚
+   手機、平板：圓角封面卡；電腦：往下捲動時黏在上方（編輯頁除外，避免擋住編輯操作列） */
+.top{min-height:var(--hero-min-h);align-items:flex-start;margin-top:var(--sp-1);padding:var(--sp-4) var(--sp-4) var(--hero-pad-bottom);border:0;border-radius:var(--radius-glass);background:var(--hero-veil),url(../assets/hero-watercolor.webp) center 86% / cover no-repeat;box-shadow:var(--glass-rim),var(--glass-shadow)}
+.top .sub{text-wrap:balance}   /* 副標題換行時兩行平均，避免最後一個字單獨一行 */
 @media (min-width:1024px){
-  .top{position:sticky;top:var(--sp-3);z-index:800;padding:var(--sp-3) var(--sp-4);border:0;border-radius:var(--radius-glass);background:var(--glass-fill);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim),var(--glass-shadow)}
+  .top{position:sticky;top:var(--sp-3);z-index:800;min-height:0;align-items:flex-end;margin-top:0;padding:var(--sp-3) var(--sp-4)}
   .top .tabs,.top .tab-edit{box-shadow:var(--glass-rim)}
   .wrap:has(> .edit-view:not([hidden])) .top{position:static}
 }
