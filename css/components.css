@@ -1,9 +1,8 @@
-/* 液態玻璃（Liquid Glass）
-   浮在內容上方的元件（底部選單、頁首、組別按鈕、詳細資料面板）用毛玻璃；
-   卡片與清單只做半透明，透出背景光暈（不加模糊，避免手機捲動變慢）。
+/* 童話小鎮風格：紙張質感的面板、手繪封面與天氣圖示、手寫標題字（霞鶩文楷）
+   顏色與面板質感都在 tokens.css（變數名稱沿用先前的液態玻璃）。
    必須在 index.html 內嵌 <style> 之後載入，才能覆蓋舊樣式。 */
 
-/* 背景光暈 */
+/* 紙張紋理 */
 body{background:transparent}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--glass-backdrop)}
 
@@ -14,11 +13,11 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .tab-edit{border:0;border-radius:var(--radius-pill);background:var(--glass-fill);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim),var(--glass-shadow)}
 .tab-edit[aria-current="page"]{background:var(--glass-gloss),var(--ink);box-shadow:var(--glass-gloss-rim),var(--glass-glow-ink)}
 
-/* 手機底部選單：懸浮毛玻璃；選到的圖示浮起、彈一下並變色（只在手機版顯示） */
+/* 手機底部選單：懸浮紙張；選到的圖示浮起、彈一下並變成陶紅色（只在手機版顯示） */
 .tabbar{left:max(var(--sp-3),env(safe-area-inset-left,0px));right:max(var(--sp-3),env(safe-area-inset-right,0px));bottom:calc(var(--sp-3) + env(safe-area-inset-bottom,0px));padding:var(--sp-2);border:0;border-radius:var(--radius-dock);background:var(--glass-fill-dock);-webkit-backdrop-filter:var(--glass-blur-dock);backdrop-filter:var(--glass-blur-dock);box-shadow:var(--glass-rim-dock),var(--glass-shadow-dock)}
 .tabbar .ti{border-radius:var(--radius-dock-item);padding:var(--sp-1) 0;transition:color .25s}
 .tabbar .ti svg{transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .35s}
-.tabbar .ti[aria-current="page"]{color:var(--accent);background:var(--glass-active-dock)}
+.tabbar .ti[aria-current="page"]{color:var(--dock-active);background:var(--glass-active-dock)}
 .tabbar .ti[aria-current="page"] svg{transform:translateY(-4px) scale(1.14);filter:var(--dock-icon-glow);animation:tab-pop .7s ease-out}
 @keyframes tab-pop{
   0%{transform:translateY(0) scale(1)}
@@ -34,17 +33,24 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .gtab{border:0;background:var(--glass-fill);box-shadow:var(--glass-rim),var(--glass-shadow-sm)}
 .gtab[aria-selected="true"]{background:var(--glass-gloss),var(--ink);box-shadow:var(--glass-gloss-rim),var(--glass-glow-ink)}
 
-/* 卡片與清單：半透明 */
+/* 卡片與清單 */
 .card,.blist,.malerts .al-grp{border-color:var(--glass-edge);border-radius:var(--radius-glass);background:var(--glass-fill-strong);box-shadow:var(--glass-rim),var(--glass-shadow)}
 
-/* 詳細資料面板：四邊離開畫面的玻璃面板 */
+/* 詳細資料面板：四邊離開畫面的紙張面板 */
 .scrim{background:var(--glass-scrim)}
 .drawer{margin:var(--sp-2);max-width:calc(100% - 2 * var(--sp-2));border:0;border-radius:var(--radius-sheet);background:var(--glass-fill-strong);-webkit-backdrop-filter:var(--glass-blur-panel);backdrop-filter:var(--glass-blur-panel);box-shadow:var(--glass-rim),var(--shadow-drawer)}
 
-/* 封面頁首：DRAW 生成的水彩插圖放在行程標題區，左側淡出讓標題清楚
+/* 封面頁首：DRAW 生成的海港小鎮插圖（深色模式為夜景），左側藍色淡化讓白色標題清楚
    手機、平板：圓角封面卡；電腦：往下捲動時黏在上方（編輯頁除外，避免擋住編輯操作列） */
-.top{min-height:var(--hero-min-h);align-items:flex-start;margin-top:var(--sp-1);padding:var(--sp-4) var(--sp-4) var(--hero-pad-bottom);border:0;border-radius:var(--radius-glass);background:var(--hero-veil),url(../assets/hero-watercolor.webp) center 86% / cover no-repeat;box-shadow:var(--glass-rim),var(--glass-shadow)}
-.top .sub{text-wrap:balance}   /* 副標題換行時兩行平均，避免最後一個字單獨一行 */
+.top{min-height:var(--hero-min-h);align-items:flex-start;margin-top:var(--sp-1);padding:var(--sp-4) var(--sp-4) var(--hero-pad-bottom);border:0;border-radius:var(--radius-glass);background:var(--hero-veil),url(../assets/hero-town.webp) center 62% / cover no-repeat;box-shadow:var(--glass-shadow)}
+@media (prefers-color-scheme:dark){
+  .top{background-image:var(--hero-veil),url(../assets/hero-town-night.webp)}
+}
+.top h1,.top .eyebrow,.top .sub{color:var(--hero-ink);text-shadow:var(--hero-shadow)}
+.top h1{font-family:var(--f-display);font-weight:700;letter-spacing:var(--ls-title)}
+.top .eyebrow{font-family:var(--f-display);letter-spacing:var(--ls-wide)}
+/* 副標題加上半透明底，避免壓在插圖亮處看不清；換行時兩行平均 */
+.top .sub{display:inline-block;padding:0 var(--sp-2);border-radius:var(--radius-label);background:var(--hero-sub-bg);text-wrap:balance}
 @media (min-width:1024px){
   .top{position:sticky;top:var(--sp-3);z-index:800;min-height:0;align-items:flex-end;margin-top:0;padding:var(--sp-3) var(--sp-4)}
   .top .tabs,.top .tab-edit{box-shadow:var(--glass-rim)}
@@ -90,3 +96,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .al-grp--other > summary::after{content:"展開";margin-left:auto;font-size:var(--fs-xs);font-weight:400;color:var(--muted)}
 .al-grp--other[open] > summary{margin-bottom:var(--sp-2)}
 .al-grp--other[open] > summary::after{content:"收合"}
+
+/* 手寫標題字（霞鶩文楷）：標題、按鈕、城市名稱；數字與內文維持原字體 */
+.card h2,.card h3,.mapcard__head h2,.al-grp h3,.al-chip,.vh,.gtab,.map-group,.tab,.tab-edit,.bsect,.bpill,.vbar,.tabbar .ti,.ed-h{font-family:var(--f-display)}
+.bpill,.vbar{letter-spacing:var(--ls-title)}
+
+/* 手繪天氣圖示：圖片略大於原本的線條圖示；深色模式加一圈淡光，深色雲朵才看得清 */
+svg.ic{overflow:visible;filter:var(--wx-icon-filter)}
