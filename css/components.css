@@ -13,12 +13,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .tab-edit{border:0;border-radius:var(--radius-pill);background:var(--glass-fill);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-rim),var(--glass-shadow)}
 .tab-edit[aria-current="page"]{background:var(--glass-gloss),var(--ink);box-shadow:var(--glass-gloss-rim),var(--glass-glow-ink)}
 
-/* 手機底部選單：懸浮紙張；選到的圖示浮起、彈一下並變成陶紅色（只在手機版顯示） */
+/* 手機底部選單：懸浮紙張、手繪圖示（未選時淡一點）；選到的圖示恢復全彩、浮起彈一下，文字變陶紅色（只在手機版顯示） */
 .tabbar{left:max(var(--sp-3),env(safe-area-inset-left,0px));right:max(var(--sp-3),env(safe-area-inset-right,0px));bottom:calc(var(--sp-3) + env(safe-area-inset-bottom,0px));padding:var(--sp-2);border:0;border-radius:var(--radius-dock);background:var(--glass-fill-dock);-webkit-backdrop-filter:var(--glass-blur-dock);backdrop-filter:var(--glass-blur-dock);box-shadow:var(--glass-rim-dock),var(--glass-shadow-dock)}
 .tabbar .ti{border-radius:var(--radius-dock-item);padding:var(--sp-1) 0;transition:color .25s}
-.tabbar .ti svg{transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .35s}
+.tabbar .ti__icon{transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .35s;filter:var(--nav-icon-idle)}
 .tabbar .ti[aria-current="page"]{color:var(--dock-active);background:var(--glass-active-dock)}
-.tabbar .ti[aria-current="page"] svg{transform:translateY(-4px) scale(1.14);filter:var(--dock-icon-glow);animation:tab-pop .7s ease-out}
+.tabbar .ti[aria-current="page"] .ti__icon{transform:translateY(-4px) scale(1.14);filter:var(--dock-icon-glow);animation:tab-pop .7s ease-out}
 @keyframes tab-pop{
   0%{transform:translateY(0) scale(1)}
   25%{transform:translateY(-15px) scale(1.32)}

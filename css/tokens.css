@@ -47,7 +47,8 @@
   --glass-shadow-dock:0 2px 0 var(--line),0 12px 30px rgba(110,80,40,.18);
   --glass-active-dock:color-mix(in srgb,var(--hot) 12%,transparent);
   --dock-active:var(--hot);
-  --dock-icon-glow:none;
+  --dock-icon-glow:drop-shadow(0 3px 3px rgba(110,80,40,.25));
+  --nav-icon-idle:grayscale(.6) opacity(.7);
   --shadow-pin:0 2px 6px rgba(0,0,0,.35);
   --shadow-label:0 2px 8px rgba(0,0,0,.18);
   --map-label-fill:color-mix(in srgb,var(--surface) 90%,transparent);
