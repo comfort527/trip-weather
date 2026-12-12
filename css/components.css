@@ -61,7 +61,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .mapcard__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-2) var(--sp-3);padding:var(--sp-3) var(--sp-4);border-bottom:var(--bw-1) solid var(--line)}
 .mapcard__head h2{padding:0;border:0}
 .map-groups{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
-.map-group{border:0;border-radius:var(--radius-pill);padding:var(--sp-1) var(--sp-3);font-weight:700;font-size:var(--fs-xs);color:var(--muted);background:var(--glass-fill);box-shadow:inset 0 0 0 var(--bw-1) var(--line)}
+.map-group{min-height:var(--sz-tap);border:0;border-radius:var(--radius-pill);padding:var(--sp-1) var(--sp-4);font-weight:700;font-size:var(--fs-sm);color:var(--muted);background:var(--glass-fill);box-shadow:inset 0 0 0 var(--bw-1) var(--line)}
 .map-group[aria-pressed="true"]{color:var(--bar-ink);box-shadow:var(--glass-gloss-rim)}
 .map-group--1[aria-pressed="true"]{background:var(--glass-gloss),var(--g1)}
 .map-group--2[aria-pressed="true"]{background:var(--glass-gloss),var(--g2)}
@@ -108,3 +108,49 @@ svg.ic{overflow:visible;filter:var(--wx-icon-filter)}
 .al-grp--empty{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--sp-1) var(--sp-2);font-size:var(--fs-sm)}
 .al-grp__name{font-weight:700}
 .al-grp__why{font-size:var(--fs-xs)}
+
+/* 組別不用顏色區分：顏色只代表城市（組別的色點隱藏，地圖路線與選中的組別按鈕統一為深色墨水） */
+.vh .gdot,.al-chip .gdot,.al-grp h3 .gdot,.g-tab .gdot{display:none}
+
+/* 天氣載入失敗：灰色次要樣式，文字寫出缺哪個城市、哪幾天 */
+.retry-bar{border-color:var(--line);background:var(--surface-2);color:var(--ink)}
+.retry-button{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.retry-button:hover{background:var(--surface-2)}
+.retry-text{font-size:var(--fs-xs);color:var(--muted)}
+
+/* 電腦版格子：圖示旁的天氣文字 */
+.hx .wt{margin-right:var(--sp-1);color:var(--ink)}
+
+/* 手機：圖示與資料來源說明（可收合） */
+.m-legend{margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-4);font-size:var(--fs-sm)}
+.m-legend > summary{cursor:pointer;font-weight:700;color:var(--muted)}
+.m-legend__body{margin-top:var(--sp-2)}
+.m-legend__src{margin:var(--sp-1) 0 0;flex-basis:100%;font-size:var(--fs-xs);line-height:var(--lh-tight)}
+@media (min-width:761px){
+  .m-legend{display:none}
+}
+
+/* 第一次使用：問是哪一組 */
+.group-ask{margin:0 0 var(--sp-3);padding:var(--sp-3) var(--sp-4);border-radius:var(--radius-glass);background:var(--surface);box-shadow:var(--glass-rim),var(--glass-shadow)}
+.group-ask__q{margin:0 0 var(--sp-2);font-weight:700}
+.group-ask__btns{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+
+/* 行程已結束的提示 */
+.ended-note{margin:0 0 var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--radius-label);background:var(--clim-tint);color:var(--ink);font-size:var(--fs-sm);font-weight:700}
+.span-row .ended-note{margin:0;flex-basis:100%}
+
+/* 歷年同期平均的圖例方塊 */
+.sw.clim{background:var(--hatch-bg)}
+
+/* 管理者登入：取得權杖的步驟 */
+.gate-help{margin:var(--sp-2) 0;font-size:var(--fs-sm)}
+.gate-help > summary{cursor:pointer;font-weight:700;color:var(--accent)}
+.gate-help__steps{margin:var(--sp-2) 0 0;padding-left:var(--sp-5);line-height:var(--lh-read)}
+
+/* 地點查詢：一開始的說明 */
+.lookup__intro{margin:var(--sp-2) 0 0}
+
+/* 電腦版行程地圖加高，南北向的路線不會縮得太小 */
+@media (min-width:1024px){
+  .mapcard .map-box{height:var(--map-h-desk)}
+}
