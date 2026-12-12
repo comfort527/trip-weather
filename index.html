@@ -817,7 +817,8 @@ function pickLabel(input, r) { const q = input.trim(); return CITY_ALIASES[q] ? 
 /* 自動完成 */
 function attachAC(input, list, onPick) {
   let items = [], idx = -1, timer, req = 0;
-  const hide = () => { list.hidden = true; list.innerHTML = ''; items = []; idx = -1; };
+  // 收起清單時一併取消還在等的建議請求，避免按 Enter 查詢後清單又被晚到的結果打開
+  const hide = () => { clearTimeout(timer); req++; list.hidden = true; list.innerHTML = ''; items = []; idx = -1; };
   const show = rs => {
     if (document.activeElement !== input) return;   // 使用者已離開輸入框（例如點了別處），晚到的結果不再打開清單
     items = rs; idx = -1;
@@ -834,7 +835,7 @@ function attachAC(input, list, onPick) {
     timer = setTimeout(async () => { const rs = await geocode(q); if (my === req && input.value.trim() === q) show(rs); }, 260);
   });
   input.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); hide(); return; }   // Esc 只收起清單，不清掉輸入的文字
+    if (e.key === 'Escape') { e.preventDefault(); hide(); return; }   // Esc 只收起清單，不清掉輸入的文字（也擋掉搜尋欄位按 Esc 清空的預設行為）
     if (list.hidden || !items.length) return;
     const btns = [...list.querySelectorAll('[data-i]')];
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); idx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length; btns.forEach((b, i) => b.classList.toggle('on', i === idx)); btns[idx].scrollIntoView({ block: 'nearest' }); }
@@ -1572,8 +1573,8 @@ let lkLoc = null, lkMap = null, lkMarker = null, lkReq = 0;
     lkStatus(!lkLoc && q ? '請從清單選擇城市，或按「查詢」。' : '');
   });
   $('lookupForm').addEventListener('submit', async e => {
-    e.preventDefault(); const q = $('lkCity').value.trim(); if (!q) return;
-    if (!lkLoc || lkLoc.label !== q) { lkAc.hide(); lkStatus('搜尋城市中…'); const rs = await geocode(q); if (!rs.length) { lkStatus('找不到這個城市。可改用英文，或加上國家名稱。', true); return; } const r = rs[0]; lkLoc = { label: pickLabel(q, r), lat: r.latitude, lon: r.longitude, country: r.country || '', countryCode: r.country_code || '', timezone: r.timezone || 'auto', admin1: r.admin1 || '' }; }
+    e.preventDefault(); lkAc.hide(); const q = $('lkCity').value.trim(); if (!q) return;
+    if (!lkLoc || lkLoc.label !== q) { lkStatus('搜尋城市中…'); const rs = await geocode(q); if (!rs.length) { lkStatus('找不到這個城市。可改用英文，或加上國家名稱。', true); return; } const r = rs[0]; lkLoc = { label: pickLabel(q, r), lat: r.latitude, lon: r.longitude, country: r.country || '', countryCode: r.country_code || '', timezone: r.timezone || 'auto', admin1: r.admin1 || '' }; }
     runLookup();
   });
   $('lkMapBox').addEventListener('toggle', () => { if ($('lkMapBox').open && lkLoc) renderLookupMap(); });
