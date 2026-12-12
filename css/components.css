@@ -103,3 +103,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
 /* 手繪天氣圖示：圖片略大於原本的線條圖示；深色模式加一圈淡光，深色雲朵才看得清 */
 svg.ic{overflow:visible;filter:var(--wx-icon-filter)}
+
+/* 需要留意：0 項的組別不能展開，直接寫出原因 */
+.al-grp--empty{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--sp-1) var(--sp-2);font-size:var(--fs-sm)}
+.al-grp__name{font-weight:700}
+.al-grp__why{font-size:var(--fs-xs)}

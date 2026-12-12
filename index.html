@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/pages/report.css">
+<link rel="stylesheet" href="css/pages/lookup.css">
 <style>
 /* Layout: a departure-board matrix — groups down the side, trip days across, forecast vs. climate split by a labelled band. */
 *{box-sizing:border-box}
@@ -750,7 +751,17 @@ async function pool(items, n, fn) {
 }
 
 /* ========= 天氣代碼 ========= */
-function wxInfo(code) {
+// 下雨的文字與圖示依「當天雨量」決定：天氣代碼是當天最強的那一刻，常和全日雨量對不上（例如 3.5 mm 寫「中雨」）
+const RAIN_CODES = new Set([51, 53, 55, 61, 63, 65]), SHOWER_CODES = new Set([80, 81, 82]);
+function rainByAmount(code, psum) {
+  if (psum == null) return null;
+  if (SHOWER_CODES.has(code)) return psum < 2 ? { text: '短暫陣雨', icon: 'rain' } : psum < 10 ? { text: '陣雨', icon: 'rain' } : { text: '強陣雨', icon: 'rain' };
+  if (!RAIN_CODES.has(code)) return null;
+  if (psum < 1) return { text: '毛毛雨', icon: 'drizzle' };
+  return { text: psum < 10 ? '小雨' : psum < 25 ? '中雨' : '大雨', icon: 'rain' };
+}
+function wxInfo(code, psum = null) {
+  const byAmount = rainByAmount(code, psum); if (byAmount) return byAmount;
   const M = {0:['晴','sun'],1:['大致晴朗','sun'],2:['晴時多雲','partly'],3:['陰天','cloud'],45:['霧','fog'],48:['霧凇','fog'],
     51:['毛毛雨','drizzle'],53:['毛毛雨','drizzle'],55:['較強毛毛雨','drizzle'],56:['凍毛毛雨','sleet'],57:['凍毛毛雨','sleet'],
     61:['小雨','rain'],63:['中雨','rain'],65:['大雨','rain'],66:['凍雨','sleet'],67:['強凍雨','sleet'],
@@ -808,6 +819,7 @@ function attachAC(input, list, onPick) {
   let items = [], idx = -1, timer, req = 0;
   const hide = () => { list.hidden = true; list.innerHTML = ''; items = []; idx = -1; };
   const show = rs => {
+    if (document.activeElement !== input) return;   // 使用者已離開輸入框（例如點了別處），晚到的結果不再打開清單
     items = rs; idx = -1;
     if (!rs.length) { list.innerHTML = '<div class="ac-item"><span>找不到符合的城市，可改用英文或加上國家名稱</span></div>'; list.hidden = false; return; }
     list.innerHTML = rs.map((r, i) => `<button type="button" class="ac-item" data-i="${i}"><b>${esc(r.zhName || r.name)}${r.enName && r.enName !== r.zhName ? ` <span>${esc(r.enName)}</span>` : ''}</b><span>${esc([r.admin1, r.country].filter(Boolean).join('，'))}${r.population ? `・人口 ${Math.round(r.population / 1000).toLocaleString()}k` : ''}</span></button>`).join('');
@@ -822,13 +834,15 @@ function attachAC(input, list, onPick) {
     timer = setTimeout(async () => { const rs = await geocode(q); if (my === req && input.value.trim() === q) show(rs); }, 260);
   });
   input.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); hide(); return; }   // Esc 只收起清單，不清掉輸入的文字
     if (list.hidden || !items.length) return;
     const btns = [...list.querySelectorAll('[data-i]')];
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); idx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length; btns.forEach((b, i) => b.classList.toggle('on', i === idx)); btns[idx].scrollIntoView({ block: 'nearest' }); }
     else if (e.key === 'Enter' && idx >= 0) { e.preventDefault(); pick(idx); }
-    else if (e.key === 'Escape') hide();
   });
   input.addEventListener('blur', () => setTimeout(hide, 150));
+  document.addEventListener('pointerdown', e => { if (!list.hidden && e.target !== input && !list.contains(e.target)) hide(); });   // 點清單外面就收起
+  return { hide };
 }
 
 /* ========= 天氣資料 ========= */
@@ -1128,7 +1142,7 @@ function cwaDrawerHTML(x) {
   return `<div class="dr-sec"><h4>中央氣象署預報</h4>${pops ? `<p>降雨機率 ${pops}</p>` : ''}${part('白天', x.descDay)}${part('晚上', x.descNight)}<p class="dr-sec__more">資料來源：中央氣象署一週預報（${esc(x.area)}，${fmtTime(x.updatedAt)} 更新）。${filled}可信度與下方模型比較來自國際模型。</p></div>`;
 }
 function fmtTime(iso) { const t = new Date(iso); return Number.isNaN(t.getTime()) ? '—' : `${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())}`; }
-function dayWx(x) { const w = wxInfo(x.code); return x.text ? { ...w, text: x.text } : w; }
+function dayWx(x) { const w = wxInfo(x.code, x.psum); return x.text ? { ...w, text: x.text } : w; }
 function cellData(seg, date) {
   const today = localISO();
   if (date < today) { const pm = pastMem.get(locKey(seg.lat, seg.lon)); if (!pm || !(date in pm)) return { kind: 'loading' }; return pm[date] ? { kind: 'obs', o: pm[date] } : { kind: 'past' }; }
@@ -1173,7 +1187,7 @@ function hxButton(seg, date, showCity) {
     return `<button class="hx" type="button" ${attrs} aria-label="${esc(seg.label)} ${md(date)} ${w.text} 高溫${r0(d.tmax)}度 低溫${r0(d.tmin)}度 降雨機率${pop}% ${CONF_TXT[d.conf.level]}">${city}${icon(d.code == null ? 'cloud' : w.icon)}<span class="t num"><span class="hi">${r0(d.tmax)}°</span>/<span class="lo">${r0(d.tmin)}°</span></span><span class="r num"><span class="rbar"><i style="width:${Math.min(100, pop)}%"></i></span>${d.pop == null ? '—' : pop + '%'}</span><span class="dot ${d.conf.level}" title="${CONF_TXT[d.conf.level]}"></span></button>`;
   }
   if (cd.kind === 'obs') {
-    const o = cd.o, w = wxInfo(o.code);
+    const o = cd.o, w = wxInfo(o.code, o.psum);
     return `<button class="hx" type="button" ${attrs} aria-label="${esc(seg.label)} ${md(date)} 實際天氣 ${w.text} 高溫${r0(o.tmax)}度 低溫${r0(o.tmin)}度 雨量${r1(o.psum)}毫米">${city}${icon(o.code == null ? 'cloud' : w.icon)}<span class="t num"><span class="hi">${r0(o.tmax)}°</span>/<span class="lo">${r0(o.tmin)}°</span></span><span class="r num">雨量 ${r1(o.psum)} mm</span><span></span></button>`;
   }
   if (cd.kind === 'cl') {
@@ -1277,7 +1291,11 @@ function computeAlerts(proj) {
   const T = { rain: '雨', hot: '高溫', cold: '低溫', wind: '強風' };
   const msg = r => r.tag === 'rain' ? `降雨機率最高 ${Math.max(...r.vs)}%${r.v2 >= 1 ? `，${r.d0 === r.d1 ? '' : '累計'}雨量約 ${r0(r.v2)} mm` : ''}`
     : r.tag === 'hot' ? `最高 ${r0(Math.max(...r.vs))}°C` : r.tag === 'cold' ? `最低 ${r0(Math.min(...r.vs))}°C${r.snow ? '，可能下雪' : ''}` : `陣風最高 ${r0(Math.max(...r.vs))} km/h`;
-  const byGroup = proj.groups.map(g => ({ g, list: runs.filter(r => r.s.groupId === g.id).sort((a, b) => a.d0.localeCompare(b.d0) || a.tag.localeCompare(b.tag)) }));
+  const byGroup = proj.groups.map(g => {
+    const segs = proj.segments.filter(s => s.groupId === g.id && s.end);
+    const lastDay = segs.reduce((m, s) => (s.end > m ? s.end : m), '');
+    return { g, lastDay, ended: !!lastDay && lastDay < today, list: runs.filter(r => r.s.groupId === g.id).sort((a, b) => a.d0.localeCompare(b.d0) || a.tag.localeCompare(b.tag)) };
+  });
   return { byGroup, runs, pending, T, msg };
 }
 const ALERT_SOON_DAYS = 3;
@@ -1289,13 +1307,13 @@ function renderAlerts(proj) {
   renderMobileAlerts(proj, A);
   if (!byGroup.some(x => x.g.id === alertGroup)) alertGroup = null;
   sum.innerHTML = pending && !runs.length ? '天氣資料載入中…'
-    : byGroup.map(({ g, list }) => `<button type="button" class="al-chip${list.length ? '' : ' zero'}" data-alg="${esc(g.id)}" aria-pressed="${g.id === alertGroup}" aria-controls="alerts"><span class="gdot" style="background:${gColor(proj, g.id)}"></span>${esc(g.name)} <b>${list.length}</b></button>`).join('');
+    : byGroup.map(({ g, list, ended }) => `<button type="button" class="al-chip${list.length ? '' : ' zero'}" data-alg="${esc(g.id)}" aria-pressed="${g.id === alertGroup}" aria-controls="alerts"><span class="gdot" style="background:${gColor(proj, g.id)}"></span>${esc(g.name)} <b>${ended && !list.length ? '已結束' : list.length}</b></button>`).join('');
   sum.querySelectorAll('[data-alg]').forEach(b => b.addEventListener('click', () => { alertGroup = alertGroup === b.dataset.alg ? null : b.dataset.alg; renderAlerts(view()); }));
   const sel = byGroup.find(x => x.g.id === alertGroup);
   body.hidden = !sel;
   body.innerHTML = !sel ? '' : `<ul class="alert-list">${sel.list.length
     ? sel.list.map(r => alertItem(r, T, msg)).join('')
-    : `<li class="muted">${pending ? '載入中…' : `${esc(sel.g.name)}在預報期間內沒有大雨、高溫、低溫或強風。`}</li>`}</ul>`;
+    : `<li class="muted">${sel.ended || !sel.lastDay || pending ? emptyAlertText(sel, A) : `${esc(sel.g.name)}在預報期間內沒有大雨、高溫、低溫或強風。`}</li>`}</ul>`;
 }
 
 // 讀取 tokens.css 的設計變數（給 Leaflet 這類只能吃色碼字串的地方用）
@@ -1386,14 +1404,32 @@ function renderMap(proj) {
 
 const MG_KEY = 'tripWeather.group';
 let mGroup = sget(MG_KEY);
+// 沒有提醒時的說明：行程已結束、還沒有行程、載入中、或真的沒有
+function emptyAlertText(entry, A) {
+  if (entry.ended) return `行程已於 ${md(entry.lastDay)} 結束，不再檢查天氣。`;
+  if (!entry.lastDay) return '這一組還沒有行程。';
+  return A.pending ? '載入中…' : '沒有需要特別留意的天氣。';
+}
 // 提醒清單（資料已在 alertItem 內跳脫）
-function alertListHTML(list, A, soonEnd) {
-  if (!list.length) return `<ul class="alert-list"><li class="muted">${A.pending ? '載入中…' : '沒有需要特別留意的天氣。'}</li></ul>`;
-  return `<ul class="alert-list">${list.map(r => alertItem(r, A.T, A.msg, r.d0 <= soonEnd)).join('')}</ul>`;
+function alertListHTML(entry, A, soonEnd) {
+  if (!entry.list.length) return `<ul class="alert-list"><li class="muted">${emptyAlertText(entry, A)}</li></ul>`;
+  return `<ul class="alert-list">${entry.list.map(r => alertItem(r, A.T, A.msg, r.d0 <= soonEnd)).join('')}</ul>`;
+}
+// 其他組別：有提醒才能展開；0 項直接寫出原因，不放「展開」
+function otherGroupAlertHTML(entry, A, soonEnd) {
+  const head = `${esc(entry.g.name)}<span class="muted sub-note al-grp__count">${entry.list.length} 項</span>`;
+  if (!entry.list.length) return `<div class="al-grp al-grp--other al-grp--empty"><span class="al-grp__name">${head}</span><span class="muted al-grp__why">${emptyAlertText(entry, A)}</span></div>`;
+  return `<details class="al-grp al-grp--other"><summary>${head}</summary>${alertListHTML(entry, A, soonEnd)}</details>`;
 }
 function otherGroupsAlertHTML(others, A, soonEnd) {
   if (!others.length) return '';
-  return '<p class="hint">其他組別</p>' + others.map(({ g, list }) => `<details class="al-grp al-grp--other"><summary>${esc(g.name)}<span class="muted sub-note al-grp__count">${list.length} 項</span></summary>${alertListHTML(list, A, soonEnd)}</details>`).join('');
+  return '<p class="hint">其他組別</p>' + others.map(entry => otherGroupAlertHTML(entry, A, soonEnd)).join('');
+}
+// 上方說明：全部組別都結束時，直接說明不再檢查
+function alertHintText(A) {
+  const last = A.byGroup.reduce((m, x) => (x.lastDay > m ? x.lastDay : m), '');
+  if (A.byGroup.every(x => x.ended || !x.lastDay) && last) return `行程已於 ${md(last)} 結束，不再檢查天氣提醒。`;
+  return `只檢查預報期間（今天到 ${md(forecastHorizon())}）：降雨機率 60% 以上或雨量 10 mm 以上、高溫 33°C 以上、低溫 0°C 以下、陣風 55 km/h 以上。`;
 }
 // 手機「需要留意」：紅點只算目前組別；目前組別排第一，其他組收合
 function renderMobileAlerts(proj, A) {
@@ -1402,9 +1438,9 @@ function renderMobileAlerts(proj, A) {
   const mine = A.byGroup.find(x => x.g.id === mGroup) ?? A.byGroup[0];
   const count = mine?.list.length ?? 0;
   badge.hidden = !count; badge.textContent = count > 99 ? '99+' : count;
-  const soonEnd = addDays(localISO(), ALERT_SOON_DAYS - 1), hz = forecastHorizon();
-  box.innerHTML = `<p class="hint">只檢查預報期間（今天到 ${md(hz)}）：降雨機率 60% 以上或雨量 10 mm 以上、高溫 33°C 以上、低溫 0°C 以下、陣風 55 km/h 以上。</p>`
-    + `<section class="al-grp al-grp--mine"><h3>${esc(mine.g.name)}<span class="al-grp__mine">你的組別</span><span class="muted sub-note al-grp__count">${count} 項</span></h3>${alertListHTML(mine.list, A, soonEnd)}</section>`
+  const soonEnd = addDays(localISO(), ALERT_SOON_DAYS - 1);
+  box.innerHTML = `<p class="hint">${alertHintText(A)}</p>`
+    + `<section class="al-grp al-grp--mine"><h3>${esc(mine.g.name)}<span class="al-grp__mine">你的組別</span><span class="muted sub-note al-grp__count">${count} 項</span></h3>${alertListHTML(mine, A, soonEnd)}</section>`
     + otherGroupsAlertHTML(A.byGroup.filter(x => x !== mine), A, soonEnd);
 }
 function renderMobileList(proj) {
@@ -1429,7 +1465,7 @@ function renderMobileList(proj) {
       const cd = cellData(s, d), name = isStay(s) ? esc(s.label || '未填城市') : '✈ ' + KIND_TXT[s.kind];
       let wx = '', temp = '';
       if (cd.kind === 'fc') { const x = cd.day, w = dayWx(x); wx = `${icon(x.code == null ? 'cloud' : w.icon)}<span>${w.text}・降雨 ${x.pop ?? '—'}%</span>`; temp = `<span class="hi">${r0(x.tmax)}°</span>/<span class="lo">${r0(x.tmin)}°</span><small><span class="dot ${x.conf.level}"></span>${CONF_TXT[x.conf.level]}</small>`; }
-      else if (cd.kind === 'obs') { const o = cd.o, w = wxInfo(o.code); wx = `${icon(o.code == null ? 'cloud' : w.icon)}<span>${w.text}・雨量 ${r1(o.psum)} mm</span>`; temp = `<span class="hi">${r0(o.tmax)}°</span>/<span class="lo">${r0(o.tmin)}°</span><small>實際</small>`; }
+      else if (cd.kind === 'obs') { const o = cd.o, w = wxInfo(o.code, o.psum); wx = `${icon(o.code == null ? 'cloud' : w.icon)}<span>${w.text}・雨量 ${r1(o.psum)} mm</span>`; temp = `<span class="hi">${r0(o.tmax)}°</span>/<span class="lo">${r0(o.tmin)}°</span><small>實際</small>`; }
       else if (cd.kind === 'cl') { wx = `${icon('avg')}<span>歷年平均・雨日 ${cd.c.rain}%</span>`; temp = `<span class="hi">${r0(cd.c.tmax)}°</span>/<span class="lo">${r0(cd.c.tmin)}°</span><small>平均</small>`; }
       else wx = `<span>${cd.kind === 'loading' ? '載入中…' : cd.kind === 'past' ? '已過' : esc(cd.msg || '無資料')}</span>`;
       return `<button type="button" class="bitem" data-seg="${esc(s.id)}" data-date="${d}"><span class="bpill" style="background:${colors[k]}">${name}</span><span class="bwx">${wx}</span><span class="btemp num">${temp}</span></button>`;
@@ -1496,7 +1532,7 @@ function openDrawer(segId, date) {
     body += `</div>`;
     if (cl) { const dt = x.tmax - cl.tmax; body += `<div class="dr-sec"><h4>與歷年同期比較</h4><p>歷年平均 <b class="num hi">${r0(cl.tmax)}°</b> / <b class="num lo">${r0(cl.tmin)}°</b>，雨日比例 ${cl.rain}%。這天的預報高溫${Math.abs(dt) < 1.5 ? '和往年差不多' : dt > 0 ? `比往年高約 ${r0(dt)}°` : `比往年低約 ${r0(-dt)}°`}。</p></div>`; }
   } else if (cd.kind === 'obs') {
-    const o = cd.o, w = wxInfo(o.code);
+    const o = cd.o, w = wxInfo(o.code, o.psum);
     hero = `<div class="dr-hero">${icon(o.code == null ? 'cloud' : w.icon)}<div><div class="desc">${w.text}</div><div class="big num"><span class="hi">${r0(o.tmax)}°</span> / <span class="lo">${r0(o.tmin)}°</span></div><div class="muted dr-hero__note">實際天氣（已過）</div></div></div>`;
     body += `<dl class="kv"><div><dt>當日雨量</dt><dd class="num">${r1(o.psum)} mm</dd></div><div><dt>最大風速／陣風</dt><dd class="num">${r0(o.wind)} / ${r0(o.gust)} km/h</dd></div><div><dt>日出／日落</dt><dd class="num">${o.sunrise ? o.sunrise.slice(11) : '—'} / ${o.sunset ? o.sunset.slice(11) : '—'}</dd></div><div><dt>資料類型</dt><dd>${o.src === 'era5' ? 'ERA5 再分析' : '氣象模型分析'}</dd></div></dl>`;
     if (cl) { const dt = o.tmax - cl.tmax; body += `<div class="dr-sec"><h4>與歷年同期比較</h4><p>歷年平均 <b class="num hi">${r0(cl.tmax)}°</b> / <b class="num lo">${r0(cl.tmin)}°</b>。這天的高溫${Math.abs(dt) < 1.5 ? '和往年差不多' : dt > 0 ? `比往年高約 ${r0(dt)}°` : `比往年低約 ${r0(-dt)}°`}。</p></div>`; }
@@ -1528,10 +1564,16 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-seg]
 let lkLoc = null, lkMap = null, lkMarker = null, lkReq = 0;
 (function initLookup() {
   const t = localISO(); $('lkStart').value = t; $('lkEnd').value = addDays(t, 6);
-  attachAC($('lkCity'), $('lkAc'), (r, label) => { $('lkCity').value = label; lkLoc = { label, lat: r.latitude, lon: r.longitude, country: r.country || '', countryCode: r.country_code || '', timezone: r.timezone || 'auto', admin1: r.admin1 || '' }; runLookup(); });
+  const lkAc = attachAC($('lkCity'), $('lkAc'), (r, label) => { $('lkCity').value = label; lkLoc = { label, lat: r.latitude, lon: r.longitude, country: r.country || '', countryCode: r.country_code || '', timezone: r.timezone || 'auto', admin1: r.admin1 || '' }; runLookup(); });
+  // 城市框的文字和上次選的城市不同：清掉舊結果，避免改日期時用舊城市重查
+  $('lkCity').addEventListener('input', () => {
+    const q = $('lkCity').value.trim();
+    if (lkLoc && q !== lkLoc.label) { lkLoc = null; clearLookupResult(); }
+    lkStatus(!lkLoc && q ? '請從清單選擇城市，或按「查詢」。' : '');
+  });
   $('lookupForm').addEventListener('submit', async e => {
     e.preventDefault(); const q = $('lkCity').value.trim(); if (!q) return;
-    if (!lkLoc || lkLoc.label !== q) { lkStatus('搜尋城市中…'); const rs = await geocode(q); if (!rs.length) { lkStatus('找不到這個城市。可改用英文，或加上國家名稱。', true); return; } const r = rs[0]; lkLoc = { label: pickLabel(q, r), lat: r.latitude, lon: r.longitude, country: r.country || '', countryCode: r.country_code || '', timezone: r.timezone || 'auto', admin1: r.admin1 || '' }; }
+    if (!lkLoc || lkLoc.label !== q) { lkAc.hide(); lkStatus('搜尋城市中…'); const rs = await geocode(q); if (!rs.length) { lkStatus('找不到這個城市。可改用英文，或加上國家名稱。', true); return; } const r = rs[0]; lkLoc = { label: pickLabel(q, r), lat: r.latitude, lon: r.longitude, country: r.country || '', countryCode: r.country_code || '', timezone: r.timezone || 'auto', admin1: r.admin1 || '' }; }
     runLookup();
   });
   $('lkMapBox').addEventListener('toggle', () => { if ($('lkMapBox').open && lkLoc) renderLookupMap(); });
@@ -1547,10 +1589,24 @@ function syncEditTab() { const ed = isEditor(); $('editTab').hidden = !ed; $('ta
 function lkStatus(msg, err) { const el = $('lkStatus'); el.hidden = !msg; el.textContent = msg || ''; el.className = 'status' + (err ? ' err' : ''); }
 function setLookupRetry(show) { document.querySelector('[data-js="lookup-retry-bar"]').hidden = !show; }
 document.querySelector('[data-js="lookup-retry"]').addEventListener('click', () => runLookup());
+function clearLookupResult() { ['lkResult', 'lkMapBox', 'lkAddBox'].forEach(id => { $(id).hidden = true; }); $('lkRows').innerHTML = ''; }
+function lookupDateError() {
+  const a = $('lkStart').value, b = $('lkEnd').value;
+  if (!a || !b) return '請選擇起始與結束日期。';
+  if (b < a) return '結束日期不可早於起始日期。';
+  return diffDays(a, b) > 60 ? '查詢區間最多 60 天。' : '';
+}
+// 日期有錯時：顯示原因、清掉舊結果、停用查詢鈕，不重查
+function checkLookupDates() {
+  const err = lookupDateError();
+  $('lkBtn').disabled = !!err;
+  if (err) { clearLookupResult(); lkStatus(err, true); return false; }
+  if ($('lkStatus').classList.contains('err')) lkStatus('');
+  return true;
+}
 async function runLookup() {
-  const a = $('lkStart').value, b = $('lkEnd').value; if (!lkLoc || !a || !b) return;
-  if (b < a) { lkStatus('結束日期不可早於起始日期。', true); return; }
-  if (diffDays(a, b) > 60) { lkStatus('查詢區間最多 60 天。', true); return; }
+  if (!lkLoc || !checkLookupDates()) return;
+  const a = $('lkStart').value, b = $('lkEnd').value;
   const my = ++lkReq; lkStatus('取得天氣中…'); $('lkBtn').disabled = true;
   let status = STATUS.LOADING;
   setLookupRetry(false);
@@ -1570,7 +1626,7 @@ async function runLookup() {
       const x = tw(d) || fcDay(fc, d);
       if (x) { const w = dayWx(x); return `<tr><td><b class="num">${md(d)}</b> <span class="muted">週${wd(d)}</span></td><td><span class="wcell">${icon(x.code == null ? 'cloud' : w.icon)}${w.text} <span class="dot ${x.conf.level}" title="${CONF_TXT[x.conf.level]}"></span></span></td><td class="num hi">${r0(x.tmax)}°</td><td class="num lo">${r0(x.tmin)}°</td><td class="num">${x.pop ?? '—'}%・${r1(x.psum)} mm</td><td class="num">${r0(x.wind)} km/h</td><td class="num">${x.sunrise ? x.sunrise.slice(11) : '—'} / ${x.sunset ? x.sunset.slice(11) : '—'}</td></tr>`; }
       const o = ob[d];
-      if (o) { const w = wxInfo(o.code); return `<tr class="ob"><td><b class="num">${md(d)}</b> <span class="muted">週${wd(d)}</span></td><td><span class="wcell">${icon(o.code == null ? 'cloud' : w.icon)}${w.text} <span class="vtag ob vtag--inline">實際</span></span></td><td class="num hi">${r0(o.tmax)}°</td><td class="num lo">${r0(o.tmin)}°</td><td class="num">${r1(o.psum)} mm</td><td class="num">${r0(o.wind)} km/h</td><td class="num">${o.sunrise ? o.sunrise.slice(11) : '—'} / ${o.sunset ? o.sunset.slice(11) : '—'}</td></tr>`; }
+      if (o) { const w = wxInfo(o.code, o.psum); return `<tr class="ob"><td><b class="num">${md(d)}</b> <span class="muted">週${wd(d)}</span></td><td><span class="wcell">${icon(o.code == null ? 'cloud' : w.icon)}${w.text} <span class="vtag ob vtag--inline">實際</span></span></td><td class="num hi">${r0(o.tmax)}°</td><td class="num lo">${r0(o.tmin)}°</td><td class="num">${r1(o.psum)} mm</td><td class="num">${r0(o.wind)} km/h</td><td class="num">${o.sunrise ? o.sunrise.slice(11) : '—'} / ${o.sunset ? o.sunset.slice(11) : '—'}</td></tr>`; }
       const c = cl[d];
       if (c) return `<tr class="cl"><td><b class="num">${md(d)}</b> <span class="muted">週${wd(d)}</span></td><td><span class="wcell">${icon('avg')}歷年同期平均</span></td><td class="num hi">${r0(c.tmax)}°</td><td class="num lo">${r0(c.tmin)}°</td><td class="num">雨日 ${c.rain}%</td><td class="muted">—</td><td class="muted">—</td></tr>`;
       return `<tr><td><b class="num">${md(d)}</b> <span class="muted">週${wd(d)}</span></td><td class="muted" colspan="6">${d < today ? '已過' : '無資料'}</td></tr>`;
@@ -1593,8 +1649,7 @@ function renderLookupMap() {
   lkMarker.setLatLng([lkLoc.lat, lkLoc.lon]); lkMap.setView([lkLoc.lat, lkLoc.lon], 10);
   setTimeout(() => lkMap.invalidateSize(), 50);
 }
-$('lkStart').addEventListener('change', () => { if ($('lkEnd').value < $('lkStart').value) $('lkEnd').value = $('lkStart').value; if (lkLoc) runLookup(); });
-$('lkEnd').addEventListener('change', () => { if (lkLoc) runLookup(); });
+['lkStart', 'lkEnd'].forEach(id => $(id).addEventListener('change', () => { if (checkLookupDates() && lkLoc) runLookup(); }));
 
 /* ========= 編輯 ========= */
 const DRAFT_KEY = 'tripWeather.draft', GH_KEY = 'tripWeather.github';
@@ -1778,7 +1833,7 @@ async function renderPreview() {
   box.innerHTML = dates.map(d => {
     const cd = cellData(s, d), head = `<span class="d">${md(d)}<small>週${wd(d)}</small></span>`;
     if (cd.kind === 'fc') { const x = cd.day, w = dayWx(x); return `<div class="pv-row">${head}${icon(x.code == null ? 'cloud' : w.icon)}<span>${w.text} <span class="dot ${x.conf.level}" title="${CONF_TXT[x.conf.level]}"></span><span class="muted pv-row__extra">　降雨 ${x.pop ?? '—'}%</span></span><span class="t"><span class="hi">${r0(x.tmax)}°</span>/<span class="lo">${r0(x.tmin)}°</span></span></div>`; }
-    if (cd.kind === 'obs') { const o = cd.o, w = wxInfo(o.code); return `<div class="pv-row">${head}${icon(o.code == null ? 'cloud' : w.icon)}<span>${w.text}<span class="muted pv-row__extra">　實際・雨量 ${r1(o.psum)} mm</span></span><span class="t"><span class="hi">${r0(o.tmax)}°</span>/<span class="lo">${r0(o.tmin)}°</span></span></div>`; }
+    if (cd.kind === 'obs') { const o = cd.o, w = wxInfo(o.code, o.psum); return `<div class="pv-row">${head}${icon(o.code == null ? 'cloud' : w.icon)}<span>${w.text}<span class="muted pv-row__extra">　實際・雨量 ${r1(o.psum)} mm</span></span><span class="t"><span class="hi">${r0(o.tmax)}°</span>/<span class="lo">${r0(o.tmin)}°</span></span></div>`; }
     if (cd.kind === 'cl') return `<div class="pv-row cl">${head}${icon('avg')}<span>歷年平均<span class="muted pv-row__extra">　雨日 ${cd.c.rain}%</span></span><span class="t"><span class="hi">${r0(cd.c.tmax)}°</span>/<span class="lo">${r0(cd.c.tmin)}°</span></span></div>`;
     return `<div class="pv-row">${head}<span></span><span class="muted">${cd.kind === 'past' ? '已過' : cd.kind === 'loading' ? '載入中…' : esc(cd.msg || '無資料')}</span><span></span></div>`;
   }).join('') + (rangeDates(s.start, s.end).length > 31 ? '<p class="hint pv-more">只預覽前 31 天。</p>' : '');

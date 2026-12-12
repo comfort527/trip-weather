@@ -1,0 +1,10 @@
+/* 地點查詢（#lookup）
+   手機：結果表格只顯示日期、天氣、高溫、低溫、降雨五欄，表格只在自己的框內橫向捲動，不把整頁撐寬
+   （這個檔案比內嵌樣式早載入，所以選擇器前面加 .lookup 提高優先順序） */
+.lookup > *{min-width:0}
+.lookup .wtable{min-width:0}
+.lookup .wtable th:nth-child(n+6),.lookup .wtable td:nth-child(n+6){display:none}
+@media (min-width:640px){
+  .lookup .wtable{min-width:720px}
+  .lookup .wtable th:nth-child(n+6),.lookup .wtable td:nth-child(n+6){display:table-cell}
+}
