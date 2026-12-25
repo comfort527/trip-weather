@@ -1023,7 +1023,12 @@ let draft = null;         // 編輯中的行程
 let isDemoFallback = false;
 const GROUP_COLORS = ['--g1', '--g2', '--g3', '--g4', '--g5', '--g6'];
 function gColor(proj, gid) { const i = proj.groups.findIndex(g => g.id === gid); return `var(${GROUP_COLORS[(i < 0 ? 0 : i) % GROUP_COLORS.length]})`; }
-function dated(p) { return p && { ...p, segments: p.segments.filter(s => s.start && s.end) }; }
+// 觀看用的行程：只留有日期的段落，沒有行程的組不顯示（例如只同步本隊時，不出現空的「先遣」）；第一組（本隊）一定保留。編輯頁用 draft，不受影響。
+function dated(p) {
+  if (!p) return p;
+  const segments = p.segments.filter(s => s.start && s.end), usedGroupIds = new Set(segments.map(s => s.groupId));
+  return { ...p, segments, groups: p.groups.filter((g, i) => i === 0 || usedGroupIds.has(g.id)) };
+}
 function view() { return dated(draft && location.hash === '#edit-preview' ? draft : (data || draft)); }
 
 async function loadData() {
@@ -1184,7 +1189,7 @@ function renderHeader(proj) {
   const sp = tripSpan({ segments: mainSegs.length ? mainSegs : proj.segments });
   const bits = [];
   if (sp) bits.push(`${mainSegs.length ? esc(grp.name) + ' ' : ''}${sp.a.replace(/-/g, '/')} – ${md(sp.b)}（${diffDays(sp.a, sp.b) + 1} 天）`);
-  bits.push(`${proj.groups.length} 組・${proj.segments.filter(isStay).length} 段行程`);
+  bits.push(`${proj.groups.length > 1 ? proj.groups.length + ' 組・' : ''}${proj.segments.filter(isStay).length} 段行程`);
   if (proj.subtitle) bits.push(proj.subtitle);
   $('subtitle').textContent = bits.join('　·　');
 }
@@ -1469,6 +1474,7 @@ function renderMobileAlerts(proj, A) {
 function renderMobileList(proj) {
   const tabs = $('mGroupTabs'), box = $('mList');
   if (!proj.groups.some(g => g.id === mGroup)) mGroup = proj.groups[0]?.id;
+  tabs.hidden = proj.groups.length < 2; // 只有一組時不需要切換組別
   tabs.innerHTML = proj.groups.map(g => `<button type="button" class="gtab" role="tab" data-mg="${esc(g.id)}" aria-selected="${g.id === mGroup}">${esc(g.name)}</button>`).join('');
   tabs.querySelectorAll('[data-mg]').forEach(b => b.addEventListener('click', () => { chooseGroup(b.dataset.mg); renderOverview(); renderMap(view()); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   const segs = proj.segments.filter(s => s.groupId === mGroup);
@@ -1500,7 +1506,7 @@ function renderMobileList(proj) {
 }
 // 第一次使用：先問是哪一組（選一次就記住）
 function groupAskHTML(proj) {
-  if (mGroupChosen) return '';
+  if (mGroupChosen || proj.groups.length < 2) return ''; // 只有一組時不用問
   return `<section class="group-ask" aria-label="選擇組別"><p class="group-ask__q">你是哪一組？選一次就會記住，之後打開直接看你的組別。</p><div class="group-ask__btns">${proj.groups.map(g => `<button type="button" class="gtab" data-mg-pick="${esc(g.id)}">${esc(g.name)}</button>`).join('')}</div></section>`;
 }
 function endedNoteHTML(segs) {
